@@ -1,0 +1,4 @@
+.opencode/node_modules/
+.omo/run-continuation/
+node_modules/
+.DS_Store
