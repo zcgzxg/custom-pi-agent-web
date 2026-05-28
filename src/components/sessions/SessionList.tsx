@@ -15,13 +15,8 @@ interface SessionListProps {
  * 显示过滤后的会话列表，支持加载状态、错误状态和空状态
  */
 export const SessionList: FC<SessionListProps> = ({ className }) => {
-  const { sessions: storeSessions, activeSessionId, searchQuery } = useSessionStore()
-  const { sessions: querySessions, isLoading, isError, error } = useSessions()
-
-  // 使用 TanStack Query 的数据或 store 中的数据
-  const sessions = Array.isArray(querySessions) && querySessions.length > 0 
-    ? querySessions 
-    : storeSessions
+  const { activeSessionId, searchQuery } = useSessionStore()
+  const { sessions, isLoading, isError, error } = useSessions()
 
   // 根据搜索查询过滤会话
   const filteredSessions = useMemo(() => {

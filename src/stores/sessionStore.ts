@@ -30,31 +30,8 @@ const generateSessionName = (): string => {
 }
 
 export const useSessionStore = create<SessionState>()((set) => ({
-  // 初始状态：包含一些模拟数据
-  sessions: [
-    {
-      id: 'session-1',
-      name: '关于 React 的讨论',
-      createdAt: Date.now() - 86400000 * 2,
-      updatedAt: Date.now() - 3600000,
-      messageCount: 12,
-    },
-    {
-      id: 'session-2',
-      name: '项目架构设计',
-      createdAt: Date.now() - 86400000 * 5,
-      updatedAt: Date.now() - 86400000 * 3,
-      messageCount: 8,
-    },
-    {
-      id: 'session-3',
-      name: 'API 设计规范',
-      createdAt: Date.now() - 86400000 * 10,
-      updatedAt: Date.now() - 86400000 * 7,
-      messageCount: 24,
-    },
-  ],
-  activeSessionId: 'session-1',
+  sessions: [],
+  activeSessionId: null,
   searchQuery: '',
 
   setSessions: (sessions) => set({ sessions }),

@@ -15,31 +15,9 @@ interface ModelState {
   getSelectedModel: () => Model | undefined
 }
 
-// 默认模型列表（用于初始状态）
-const defaultModels: Model[] = [
-  {
-    id: 'claude-3-5-sonnet',
-    name: 'Claude 3.5 Sonnet',
-    provider: 'Anthropic',
-    contextLength: 200000,
-  },
-  {
-    id: 'claude-3-opus',
-    name: 'Claude 3 Opus',
-    provider: 'Anthropic',
-    contextLength: 200000,
-  },
-  {
-    id: 'gpt-4o',
-    name: 'GPT-4o',
-    provider: 'OpenAI',
-    contextLength: 128000,
-  },
-]
-
 export const useModelStore = create<ModelState>()((set, get) => ({
-  models: defaultModels,
-  selectedModelId: 'claude-3-5-sonnet',
+  models: [],
+  selectedModelId: null,
 
   setModels: (models) => set({ models }),
   

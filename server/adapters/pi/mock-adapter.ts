@@ -22,6 +22,22 @@ import type {
 } from '../../shared/types/index.js';
 import type { PiAdapter } from './types.js';
 
+import { readFileSync } from 'fs';
+import { fileURLToPath } from 'url';
+import { dirname, join } from 'path';
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = dirname(__filename);
+
+// 从配置文件加载 mock 数据
+const loadMockData = () => {
+  const configPath = join(__dirname, '../../config/mock-data.json');
+  const data = readFileSync(configPath, 'utf-8');
+  return JSON.parse(data);
+};
+
+const { models: MOCK_MODELS, commands: MOCK_COMMANDS } = loadMockData();
+
 // ---------------------------------------------------------------------------
 // 内部工具
 // ---------------------------------------------------------------------------
@@ -37,24 +53,8 @@ function now(): number {
 }
 
 // ---------------------------------------------------------------------------
-// Mock 种子数据
+// Mock 种子数据（从配置文件加载，见文件顶部）
 // ---------------------------------------------------------------------------
-
-const MOCK_MODELS: Model[] = [
-  { id: 'gpt-4o', name: 'GPT-4o', provider: 'OpenAI', isDefault: true },
-  { id: 'gpt-4o-mini', name: 'GPT-4o Mini', provider: 'OpenAI', isDefault: false },
-  { id: 'claude-3.5-sonnet', name: 'Claude 3.5 Sonnet', provider: 'Anthropic', isDefault: false },
-  { id: 'claude-3-haiku', name: 'Claude 3 Haiku', provider: 'Anthropic', isDefault: false },
-  { id: 'gemini-1.5-pro', name: 'Gemini 1.5 Pro', provider: 'Google', isDefault: false },
-];
-
-const MOCK_COMMANDS: Command[] = [
-  { id: 'cmd_web', name: '/web', description: '搜索网页获取实时信息', category: 'search' },
-  { id: 'cmd_code', name: '/code', description: '执行代码片段并返回结果', category: 'dev' },
-  { id: 'cmd_file', name: '/file', description: '读取或写入文件', category: 'dev' },
-  { id: 'cmd_image', name: '/image', description: '生成或分析图片', category: 'media' },
-  { id: 'cmd_model', name: '/model', description: '切换当前使用的模型', category: 'config' },
-];
 
 // ---------------------------------------------------------------------------
 // 内存存储
@@ -67,77 +67,11 @@ interface SessionRecord {
 }
 
 const sessions: Map<string, SessionRecord> = new Map();
-let defaultModelId = 'gpt-4o';
+const defaultModelId = MOCK_MODELS.find((m) => m.isDefault)?.id ?? MOCK_MODELS[0]?.id ?? 'gpt-4o';
 
-// 预置两个种子会话
+// 初始化：不再预置硬编码会话，会话完全通过 API 动态创建
 function seedSessions(): void {
-  const s1: Session = {
-    id: uid('sess'),
-    title: '欢迎使用 Pi Agent',
-    createdAt: now() - 3600000,
-    updatedAt: now() - 1800000,
-    tokenStats: { tokens: 1240, cost: 0.012, currency: 'USD' },
-    model: defaultModelId,
-  };
-  sessions.set(s1.id, {
-    session: s1,
-    messages: [
-      {
-        id: uid('msg'),
-        sessionId: s1.id,
-        role: 'system',
-        content: '你是 Pi Agent，一个强大的 AI 编程助手。',
-        status: 'complete',
-        attachments: [],
-        createdAt: s1.createdAt,
-      },
-      {
-        id: uid('msg'),
-        sessionId: s1.id,
-        role: 'assistant',
-        content:
-          '你好！我是 **Pi Agent**，你的 AI 编程助手。我可以帮你：\n\n- 编写和调试代码\n- 解释复杂的技术概念\n- 搜索网页获取最新信息\n- 生成和分析图片\n\n有什么我可以帮你的吗？',
-        status: 'complete',
-        attachments: [],
-        createdAt: s1.createdAt + 1000,
-      },
-    ],
-    activeRun: null,
-  });
-
-  const s2: Session = {
-    id: uid('sess'),
-    title: 'React 性能优化讨论',
-    createdAt: now() - 7200000,
-    updatedAt: now() - 3600000,
-    tokenStats: { tokens: 5680, cost: 0.056, currency: 'USD' },
-    model: 'claude-3.5-sonnet',
-  };
-  sessions.set(s2.id, {
-    session: s2,
-    messages: [
-      {
-        id: uid('msg'),
-        sessionId: s2.id,
-        role: 'user',
-        content: 'React 中 useMemo 和 useCallback 的使用场景是什么？',
-        status: 'complete',
-        attachments: [],
-        createdAt: s2.createdAt,
-      },
-      {
-        id: uid('msg'),
-        sessionId: s2.id,
-        role: 'assistant',
-        content:
-          '## useMemo 和 useCallback 使用场景\n\n### useMemo\n用于缓存**计算结果**，避免每次渲染都重新计算：\n\n```tsx\nconst expensiveValue = useMemo(() => {\n  return computeExpensiveValue(a, b);\n}, [a, b]);\n```\n\n### useCallback\n用于缓存**函数引用**，避免子组件不必要的重渲染：\n\n```tsx\nconst handleClick = useCallback(() => {\n  doSomething(a, b);\n}, [a, b]);\n```\n\n### 关键原则\n\n1. **不要过早优化** — 大多数场景不需要 memo\n2. **在性能瓶颈处使用** — 通过 React DevTools Profiler 定位\n3. **依赖数组必须完整** — 遗漏依赖会导致闭包陷阱',
-        status: 'complete',
-        attachments: [],
-        createdAt: s2.createdAt + 2000,
-      },
-    ],
-    activeRun: null,
-  });
+  // 空实现 - 会话数据完全通过 createSession() API 动态创建
 }
 
 seedSessions();
