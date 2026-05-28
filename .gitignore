@@ -4,3 +4,9 @@ node_modules/
 .DS_Store
 .env
 .env.local
+dist
+
+# E2E 测试输出
+e2e/test-results/
+e2e/.auth/
+playwright-report/

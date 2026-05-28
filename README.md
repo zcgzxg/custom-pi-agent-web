@@ -70,6 +70,23 @@
 
 > 启动时如果缺少必需变量，服务器会立即退出并显示清晰的错误信息。
 
+## E2E 测试
+
+项目使用 Playwright 进行端到端集成测试。
+
+```bash
+# 运行全部 E2E 测试（headless 模式）
+npm run test:e2e
+
+# 打开 Playwright UI 界面（调试测试用）
+npm run test:e2e:ui
+
+# 在有头浏览器模式下运行（可视化查看测试执行）
+npm run test:e2e:headed
+```
+
+> **前置要求**: 运行 E2E 测试前，后端网关（`npm run server`）和前端开发服务器（`npm run dev`）都需要启动。
+
 ## 开发命令
 
 ```bash
