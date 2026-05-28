@@ -1,0 +1,164 @@
+import { FC, useRef, useState, useCallback, useEffect } from 'react'
+import { Send, Square } from 'lucide-react'
+import { useAttachmentStore } from '@/stores/attachmentStore'
+import { useChatStore } from '@/stores/chatStore'
+import { useSessionStore } from '@/stores/sessionStore'
+import { AttachmentArea } from './AttachmentArea'
+import { cn } from '@/lib'
+
+interface ComposerInputProps {
+  isRunning: boolean
+  onStop?: () => void
+}
+
+export const ComposerInput: FC<ComposerInputProps> = ({ isRunning, onStop }) => {
+  const { draft, setDraft } = useChatStore()
+  const { setActiveSession } = useSessionStore()
+  const { attachments, clearAll, getReadyAttachments, hasUploading } = useAttachmentStore()
+  const textareaRef = useRef<HTMLTextAreaElement>(null)
+  const [isSubmitting, setIsSubmitting] = useState(false)
+  const [uploadProgress, setUploadProgress] = useState<Map<string, number>>(new Map())
+
+  const hasAttachments = attachments.length > 0
+  const isUploading = hasUploading()
+
+  const autoResize = useCallback(() => {
+    const el = textareaRef.current
+    if (!el) return
+    el.style.height = 'auto'
+    el.style.height = `${Math.min(el.scrollHeight, 200)}px`
+  }, [])
+
+  useEffect(() => {
+    autoResize()
+  }, [draft, autoResize])
+
+  const handleKeyDown = useCallback(
+    (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
+      if (e.key === 'Enter' && !e.shiftKey) {
+        e.preventDefault()
+        handleSubmit()
+      }
+    },
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [draft, isSubmitting, isUploading, isRunning],
+  )
+
+  const handleSubmit = useCallback(async () => {
+    const trimmed = draft.trim()
+    if ((!trimmed && !hasAttachments) || isSubmitting || isUploading) return
+
+    const readyAttachments = getReadyAttachments()
+
+    setIsSubmitting(true)
+
+    try {
+      const { activeSessionId } = useSessionStore.getState()
+      let sessionId = activeSessionId
+
+      if (!sessionId) {
+        const newSession = useSessionStore.getState().createNewSession()
+        sessionId = newSession.id
+        setActiveSession(sessionId)
+      }
+
+      const token = localStorage.getItem('pi-auth-storage')
+        ? JSON.parse(localStorage.getItem('pi-auth-storage') || '{}')?.state?.token
+        : null
+
+      const response = await fetch(`/api/sessions/${sessionId}/chat`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        },
+        body: JSON.stringify({
+          message: trimmed,
+          attachments: readyAttachments.map((a) => ({
+            id: a.id,
+            filename: a.filename,
+            mimeType: a.mimeType,
+            size: a.size,
+            previewUrl: a.previewUrl,
+            status: a.status,
+          })),
+        }),
+      })
+
+      if (!response.ok) {
+        throw new Error(`HTTP ${response.status}`)
+      }
+
+      setDraft('')
+      clearAll()
+
+      if (textareaRef.current) {
+        textareaRef.current.style.height = 'auto'
+      }
+    } catch (err) {
+      console.error('Prompt submission failed:', err)
+    } finally {
+      setIsSubmitting(false)
+    }
+  }, [draft, hasAttachments, isSubmitting, isUploading, getReadyAttachments, clearAll, setDraft, setActiveSession])
+
+  const isDisabled = isSubmitting || isUploading || (isRunning && !draft.trim())
+
+  return (
+    <div className="relative">
+      <AttachmentArea isUploading={isUploading} />
+
+      <div className="flex items-end gap-2 p-3">
+        <textarea
+          ref={textareaRef}
+          value={draft}
+          onChange={(e) => setDraft(e.target.value)}
+          onKeyDown={handleKeyDown}
+          placeholder={hasAttachments ? '输入消息，附带已选文件...' : '输入消息...'}
+          rows={1}
+          className={cn(
+            'flex-1 resize-none rounded-lg border bg-input/50 px-3 py-2',
+            'text-sm text-foreground placeholder:text-muted-foreground',
+            'focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary/20',
+            'min-h-[40px] max-h-[200px]',
+            isUploading && 'opacity-60',
+          )}
+          disabled={isUploading}
+        />
+
+        {isRunning ? (
+          <button
+            type="button"
+            onClick={onStop}
+            className={cn(
+              'flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-lg',
+              'bg-red-500 text-white hover:bg-red-600',
+              'transition-colors',
+            )}
+            aria-label="停止生成"
+            title="停止"
+          >
+            <Square className="h-4 w-4" />
+          </button>
+        ) : (
+          <button
+            type="button"
+            onClick={handleSubmit}
+            disabled={isDisabled}
+            className={cn(
+              'flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-lg',
+              'transition-colors',
+              isDisabled
+                ? 'bg-muted text-muted-foreground/40 cursor-not-allowed'
+                : 'bg-primary text-primary-foreground hover:bg-primary/90',
+            )}
+            aria-label="发送消息"
+            title="发送"
+          >
+            <Send className="h-4 w-4" />
+          </button>
+        )}
+      </div>
+    </div>
+  )
+}
