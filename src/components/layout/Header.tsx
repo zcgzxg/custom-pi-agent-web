@@ -27,9 +27,26 @@ interface HeaderProps {
  */
 export const Header: FC<HeaderProps> = ({ className, showMobileMenu = true }) => {
   const logout = useAuthStore((state) => state.logout)
+  const token = useAuthStore((state) => state.token)
   const { toggleSidebar, sidebarOpen } = useUIStore()
   const { selectedModelId, models } = useModelStore()
   const selectedModel = models.find((m) => m.id === selectedModelId)
+
+  const handleLogout = async () => {
+    if (token) {
+      try {
+        await fetch('/api/auth/logout', {
+          method: 'POST',
+          headers: {
+            Authorization: `Bearer ${token}`,
+          },
+        })
+      } catch (error) {
+        console.error('Logout failed:', error)
+      }
+    }
+    logout()
+  }
 
   return (
     <header
@@ -123,7 +140,7 @@ export const Header: FC<HeaderProps> = ({ className, showMobileMenu = true }) =>
             <DropdownMenuSeparator className="md:hidden" />
             
             <DropdownMenuItem 
-              onClick={() => logout()}
+              onClick={handleLogout}
               className="text-destructive focus:text-destructive"
             >
               <LogOut className="mr-2 h-4 w-4" />

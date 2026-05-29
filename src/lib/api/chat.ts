@@ -8,6 +8,7 @@
  */
 
 import type { RuntimeEvent, RuntimeEventType, Attachment } from '@/shared/types'
+import { useAuthStore } from '@/stores/authStore'
 
 const API_BASE_URL = '/api'
 
@@ -39,6 +40,7 @@ export async function submitPrompt(
   onComplete: StreamCompleteHandler
 ): Promise<AbortController> {
   const abortController = new AbortController()
+  const token = useAuthStore.getState().token
 
   try {
     const response = await fetch(`${API_BASE_URL}/sessions/${sessionId}/chat`, {
@@ -46,6 +48,7 @@ export async function submitPrompt(
       headers: {
         'Content-Type': 'application/json',
         Accept: 'text/event-stream',
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
       },
       body: JSON.stringify({ message, attachments: options.attachments }),
       signal: abortController.signal,
@@ -132,10 +135,12 @@ export async function submitPrompt(
  * @returns Promise<void>
  */
 export async function abortRun(sessionId: string): Promise<void> {
+  const token = useAuthStore.getState().token
   const response = await fetch(`${API_BASE_URL}/sessions/${sessionId}/abort`, {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
     },
   })
 

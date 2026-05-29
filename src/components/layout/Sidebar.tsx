@@ -1,6 +1,6 @@
 import { FC } from 'react'
 import { useUIStore } from '@/stores/uiStore'
-import { useSessionStore } from '@/stores/sessionStore'
+import { useSessions } from '@/hooks/useSessions'
 import { SessionList } from '@/components/sessions/SessionList'
 import { SessionSearch } from '@/components/sessions/SessionSearch'
 import { Button } from '@/components/ui/Button'
@@ -61,10 +61,10 @@ export const Sidebar: FC<SidebarProps> = ({ className }) => {
  * 新建会话按钮
  */
 const NewChatButton: FC = () => {
-  const { createNewSession } = useSessionStore()
+  const { createSession } = useSessions()
 
   const handleNewChat = () => {
-    createNewSession()
+    createSession()
   }
 
   return (

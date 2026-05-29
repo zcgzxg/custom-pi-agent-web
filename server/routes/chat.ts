@@ -63,43 +63,48 @@ export async function registerChatRoutes(fastify: FastifyInstance): Promise<void
       const { id: sessionId } = request.params;
       const { message, attachments } = request.body;
 
-      try {
-        // 设置 SSE 响应头
-        const stream = adapter.prompt(sessionId, message, attachments);
+      let raw = reply.raw;
+      let headersSent = false;
 
-        reply.raw.writeHead(200, {
+      try {
+        reply.hijack();
+        raw.writeHead(200, {
           'Content-Type': 'text/event-stream',
           'Cache-Control': 'no-cache',
           Connection: 'keep-alive',
-          'X-Accel-Buffering': 'no', // 禁用 nginx 缓冲
+          'X-Accel-Buffering': 'no',
         });
-        reply.raw.flushHeaders();
+        raw.flushHeaders();
+        headersSent = true;
 
-        // 遍历异步迭代器，逐事件推送
+        const stream = adapter.prompt(sessionId, message, attachments);
+
         for await (const event of stream) {
           const ssePayload = formatSSE(event);
-          reply.raw.write(ssePayload);
+          raw.write(ssePayload);
+
+          if (event.type === 'complete' || event.type === 'error') {
+            raw.end();
+            return;
+          }
         }
 
-        // 流结束，发送 done 事件
-        reply.raw.write('event: done\ndata: {}\n\n');
-        reply.raw.end();
+        raw.write('event: done\ndata: {}\n\n');
+        raw.end();
       } catch (err) {
         const appError: AppError = adapter.normalizeError(err);
 
-        // 如果响应头已发送（流式过程中出错），通过事件发送错误
-        if (reply.raw.headersSent) {
+        if (headersSent) {
           const errorEvt: RuntimeEvent = {
             type: 'error',
             data: { code: appError.code, message: appError.message },
           };
-          reply.raw.write(formatSSE(errorEvt));
-          reply.raw.write('event: done\ndata: {}\n\n');
-          reply.raw.end();
+          raw.write(formatSSE(errorEvt));
+          raw.write('event: done\ndata: {}\n\n');
+          raw.end();
         } else {
-          // 尚未发送响应头，返回 JSON 错误
           const statusCode = mapErrorCodeToStatus(appError.code);
-          return reply.code(statusCode).send({
+          reply.code(statusCode).send({
             error: appError.code,
             message: appError.message,
           });

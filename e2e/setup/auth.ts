@@ -19,16 +19,24 @@ export async function loginViaUI(page: Page, user: string, password: string) {
  * 通过 API 登录（调用后端 /api/auth/login）
  */
 export async function loginViaAPI(
-  context: BrowserContext,
+  _context: BrowserContext,
   user: string,
   password: string,
+  backendUrl: string = process.env.E2E_BACKEND_URL || 'http://localhost:3456',
 ): Promise<string> {
-  const response = await context.request.post('/api/auth/login', {
+  // Use Node.js fetch to bypass browser context CORS/proxy issues
+  const response = await fetch(`${backendUrl}/api/auth/login`, {
+    method: 'POST',
     headers: {
       Authorization: `Basic ${Buffer.from(`${user}:${password}`).toString('base64')}`,
+      'Content-Type': 'application/json',
     },
+    body: JSON.stringify({ user, password }),
   });
-  expect(response.ok()).toBeTruthy();
+  if (!response.ok) {
+    const body = await response.text();
+    throw new Error(`Login API failed: ${response.status} ${response.statusText} - ${body}`);
+  }
   const data = await response.json();
   return data.token as string;
 }

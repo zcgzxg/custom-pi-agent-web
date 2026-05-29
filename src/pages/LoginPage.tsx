@@ -7,18 +7,48 @@ export const LoginPage: FC = () => {
   const [username, setUsername] = useState('')
   const [password, setPassword] = useState('')
   const [error, setError] = useState('')
+  const [isLoggingIn, setIsLoggingIn] = useState(false)
   const login = useAuthStore((state) => state.login)
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     setError('')
+    setIsLoggingIn(true)
 
-    // TODO: 实现实际的 Basic Auth 验证
-    if (username && password) {
-      const token = btoa(`${username}:${password}`)
-      login(token)
-    } else {
+    if (!username || !password) {
       setError('请输入用户名和密码')
+      setIsLoggingIn(false)
+      return
+    }
+
+    try {
+      const response = await fetch('/api/auth/login', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Basic ${btoa(`${username}:${password}`)}`,
+        },
+        body: JSON.stringify({ user: username, password }),
+      })
+
+      if (!response.ok) {
+        if (response.status === 401) {
+          throw new Error('用户名或密码错误')
+        }
+        throw new Error(`登录失败: ${response.status}`)
+      }
+
+      const data = await response.json()
+
+      if (data.token) {
+        login(data.token)
+      } else {
+        throw new Error('服务器返回无效数据')
+      }
+    } catch (err) {
+      setError(err instanceof Error ? err.message : '登录失败，请重试')
+    } finally {
+      setIsLoggingIn(false)
     }
   }
 
@@ -52,8 +82,8 @@ export const LoginPage: FC = () => {
           {error && (
             <div className="text-sm text-destructive">{error}</div>
           )}
-          <Button type="submit" className="w-full">
-            登录
+          <Button type="submit" className="w-full" disabled={isLoggingIn}>
+            {isLoggingIn ? '登录中...' : '登录'}
           </Button>
         </form>
       </div>

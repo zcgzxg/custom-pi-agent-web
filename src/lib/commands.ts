@@ -4,6 +4,7 @@
  */
 
 import { useQuery } from '@tanstack/react-query'
+import { useAuthStore } from '@/stores/authStore'
 
 // 命令类型
 export type CommandCategory = 'ui' | 'gateway' | 'skill' | 'file'
@@ -112,7 +113,10 @@ const CACHE_TIME = 5 * 60 * 1000 // 5 分钟
  */
 async function fetchGatewayCommands(): Promise<CommandSuggestion[]> {
   try {
-    const response = await fetch('/api/commands')
+    const token = useAuthStore.getState().token
+    const response = await fetch('/api/commands', {
+      headers: token ? { Authorization: `Bearer ${token}` } : {},
+    })
     
     if (!response.ok) {
       // 如果 API 不存在或出错，返回空数组
@@ -151,7 +155,10 @@ async function fetchGatewayCommands(): Promise<CommandSuggestion[]> {
  */
 async function fetchGatewaySkills(): Promise<CommandSuggestion[]> {
   try {
-    const response = await fetch('/api/skills')
+    const token = useAuthStore.getState().token
+    const response = await fetch('/api/skills', {
+      headers: token ? { Authorization: `Bearer ${token}` } : {},
+    })
     
     if (!response.ok) {
       // 如果 API 不存在或出错，返回空数组

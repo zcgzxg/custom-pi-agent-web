@@ -1,17 +1,52 @@
+import { fileURLToPath } from 'url';
+import path from 'path';
 import { test, expect } from '@playwright/test';
-import { loginViaUI, expectOnChatPage, waitForChatReady } from '../setup/auth';
+import { loginViaAPI, expectOnChatPage, waitForChatReady } from '../setup/auth';
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const FRONTEND_URL = process.env.E2E_FRONTEND_URL || 'http://localhost:5173';
+const BACKEND_URL = process.env.E2E_BACKEND_URL || 'http://localhost:3456';
 
 /**
  * 聊天交互 E2E 测试
- * 覆盖消息发送、流式输出、中止等场景
  */
 test.describe('Chat Interaction', () => {
-  const authUser = process.env.BASIC_AUTH_USER || 'admin';
-  const authPassword = process.env.BASIC_AUTH_PASSWORD || 'change-me-to-a-strong-password';
+  const authUser = process.env.BASIC_AUTH_USER || 'obni1muy';
+  const authPassword = process.env.BASIC_AUTH_PASSWORD || 'LcDxTCq5MfBp';
 
-  test.beforeEach(async ({ page }) => {
-    await loginViaUI(page, authUser, authPassword);
+  test.beforeEach(async ({ page, context }) => {
+    const token = await loginViaAPI(context, authUser, authPassword, BACKEND_URL);
+    await page.addInitScript(
+      ({ token }) => {
+        window.localStorage.setItem(
+          'pi-auth-storage',
+          JSON.stringify({
+            state: { token, isAuthenticated: true },
+            version: 0,
+          })
+        );
+      },
+      { token }
+    );
+
+    // Create a session via API so the composer can render
+    await fetch(`${BACKEND_URL}/api/sessions`, {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${token}`,
+        'Content-Type': 'application/json',
+      },
+    });
+
+    await page.goto(FRONTEND_URL);
     await expectOnChatPage(page);
+    // Click the first session in the sidebar to activate it
+    await page.waitForTimeout(500);
+    const firstSessionBtn = page.locator('[role="button"]').filter({ hasText: /新对话|探讨|关于|讨论|咨询|分析/ }).first();
+    if (await firstSessionBtn.isVisible({ timeout: 3000 }).catch(() => false)) {
+      await firstSessionBtn.click();
+      await page.waitForTimeout(300);
+    }
     await waitForChatReady(page);
   });
 

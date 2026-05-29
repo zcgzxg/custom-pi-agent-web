@@ -32,12 +32,10 @@ import { validateSession, type Session } from './plugins/session.js';
 //   1. Implement RealSdkAdapter in src/server/adapters/pi/sdk-adapter.ts
 //   2. Change the import and instantiation below.
 // ---------------------------------------------------------------------------
-import { MockPiAdapter } from './adapters/pi/mock-adapter.js';
+import { RealSdkAdapter } from './adapters/pi/sdk-adapter.js';
 import type { PiAdapter } from './adapters/pi/types.js';
 
-const piAdapter: PiAdapter = new MockPiAdapter();
-// TODO: Replace with real SDK adapter when ready:
-// const piAdapter: PiAdapter = new RealSdkAdapter({ /* config */ });
+const piAdapter: PiAdapter = new RealSdkAdapter();
 // ---------------------------------------------------------------------------
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));

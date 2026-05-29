@@ -2,9 +2,11 @@ import { create } from 'zustand'
 
 export interface Session {
   id: string
-  name: string
+  title: string
   createdAt: number
   updatedAt: number
+  tokenStats?: { tokens: number; cost: number; currency: string }
+  model?: string
   messageCount: number
 }
 
@@ -53,7 +55,7 @@ export const useSessionStore = create<SessionState>()((set) => ({
   createNewSession: (name) => {
     const newSession: Session = {
       id: `session-${crypto.randomUUID()}`,
-      name: name || generateSessionName(),
+      title: name || generateSessionName(),
       createdAt: Date.now(),
       updatedAt: Date.now(),
       messageCount: 0,

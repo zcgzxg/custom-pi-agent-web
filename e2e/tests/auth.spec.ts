@@ -1,5 +1,9 @@
+import { fileURLToPath } from 'url';
+import path from 'path';
 import { test, expect } from '@playwright/test';
 import { loginViaUI, expectOnLoginPage, expectOnChatPage } from '../setup/auth';
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
 /**
  * 认证流程 E2E 测试

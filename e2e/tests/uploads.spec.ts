@@ -1,21 +1,24 @@
+import { fileURLToPath } from 'url';
 import { test, expect } from '@playwright/test';
-import { loginViaUI, expectOnChatPage, waitForChatReady } from '../setup/auth';
+import { expectOnChatPage, waitForChatReady } from '../setup/auth';
 import path from 'path';
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
 /**
  * 附件上传 E2E 测试
  * 覆盖文件选择、预览、发送、类型验证等场景
  */
 test.describe('File Uploads', () => {
-  const authUser = process.env.BASIC_AUTH_USER || 'admin';
-  const authPassword = process.env.BASIC_AUTH_PASSWORD || 'change-me-to-a-strong-password';
+  // auth from storageState
+  // auth from storageState
   const testImagePath = path.resolve(__dirname, '../fixtures/test-image.png');
 
   test.beforeEach(async ({ page }) => {
-    await loginViaUI(page, authUser, authPassword);
-    await expectOnChatPage(page);
-    await waitForChatReady(page);
-  });
+      await page.goto(process.env.E2E_FRONTEND_URL || 'http://localhost:5173');
+      await expectOnChatPage(page);
+      await waitForChatReady(page);
+    });
 
   test('通过文件选择器选择图片并显示预览', async ({ page }) => {
     // 查找附件/文件选择按钮

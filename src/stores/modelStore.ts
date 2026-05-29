@@ -5,6 +5,7 @@ export interface Model {
   name: string
   provider: string
   contextLength?: number
+  isDefault?: boolean
 }
 
 interface ModelState {

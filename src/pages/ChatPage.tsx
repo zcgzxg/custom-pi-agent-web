@@ -14,10 +14,12 @@ import { MessageList } from '@/components/messages'
 import { useSessionStore } from '@/stores/sessionStore'
 import { useChatStore } from '@/stores/chatStore'
 import { useAttachmentStore } from '@/stores/attachmentStore'
+import { useSessions } from '@/hooks/useSessions'
 import { cn } from '@/lib'
 
 export const ChatPage: FC = () => {
-  const { activeSessionId, sessions, createNewSession } = useSessionStore()
+  const { activeSessionId, sessions } = useSessionStore()
+  const { createSession } = useSessions()
   const {
     messages,
     isStreaming,
@@ -125,7 +127,7 @@ export const ChatPage: FC = () => {
               <p className="mb-6 max-w-xs text-center text-sm text-muted-foreground">
                 选择一个会话或创建新会话开始与 AI 助手交流
               </p>
-              <Button onClick={() => createNewSession()} className="gap-2">
+              <Button onClick={() => createSession()} className="gap-2">
                 <Plus className="h-4 w-4" />
                 新建会话
               </Button>

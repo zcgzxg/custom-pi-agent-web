@@ -116,7 +116,7 @@ export const useChatStore = create<ChatState>()((set, get) => ({
 
           switch (event.type) {
             case 'text_delta': {
-              const delta = event.data.content as string
+              const delta = (event.data.delta ?? event.data.content) as string
               if (delta) {
                 get().handleStreamDelta(delta, assistantId)
               }

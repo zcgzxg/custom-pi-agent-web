@@ -1,4 +1,8 @@
+import { fileURLToPath } from 'url';
+import path from 'path';
 import { test, expect } from '@playwright/test';
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
 /**
  * 健康检查 E2E 测试

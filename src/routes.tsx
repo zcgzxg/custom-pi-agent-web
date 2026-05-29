@@ -1,4 +1,4 @@
-import { type FC, useEffect } from 'react'
+import { type FC } from 'react'
 import { Navigate, Outlet, Route, Routes, useLocation } from 'react-router-dom'
 import { useAuthStore } from '@/stores/authStore'
 import { ChatPage } from '@/pages/ChatPage'
@@ -26,12 +26,6 @@ const PublicRoute: FC = () => {
 }
 
 export const AppRoutes: FC = () => {
-  const init = useAuthStore((state) => state.init)
-
-  useEffect(() => {
-    init()
-  }, [init])
-
   return (
     <Routes>
       <Route element={<PublicRoute />}>

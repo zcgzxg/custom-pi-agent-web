@@ -121,7 +121,7 @@ export const SessionItem: FC<SessionItemProps> = ({
                 isCurrentlyActive ? 'text-accent-foreground' : 'text-foreground'
               )}
             >
-              {session.name}
+              {session.title}
             </span>
             <span className="shrink-0 text-xs text-muted-foreground">
               {formatDate(session.updatedAt)}
@@ -181,7 +181,7 @@ export const SessionItem: FC<SessionItemProps> = ({
           <DialogHeader>
             <DialogTitle>删除会话</DialogTitle>
             <DialogDescription>
-              确定要删除会话 &quot;{session.name}&quot; 吗？此操作无法撤销。
+              确定要删除会话 &quot;{session.title}&quot; 吗？此操作无法撤销。
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>

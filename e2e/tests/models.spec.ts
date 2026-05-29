@@ -1,16 +1,31 @@
+import { fileURLToPath } from 'url';
+import path from 'path';
 import { test, expect } from '@playwright/test';
-import { loginViaUI, expectOnChatPage, waitForChatReady } from '../setup/auth';
+import { loginViaAPI, expectOnChatPage, waitForChatReady } from '../setup/auth';
 
-/**
- * 模型管理 E2E 测试
- * 覆盖模型列表加载、切换等场景
- */
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const FRONTEND_URL = process.env.E2E_FRONTEND_URL || 'http://localhost:5173';
+const BACKEND_URL = process.env.E2E_BACKEND_URL || 'http://localhost:3456';
+
 test.describe('Model Management', () => {
-  const authUser = process.env.BASIC_AUTH_USER || 'admin';
-  const authPassword = process.env.BASIC_AUTH_PASSWORD || 'change-me-to-a-strong-password';
+  const authUser = process.env.BASIC_AUTH_USER || 'obni1muy';
+  const authPassword = process.env.BASIC_AUTH_PASSWORD || 'LcDxTCq5MfBp';
 
-  test.beforeEach(async ({ page }) => {
-    await loginViaUI(page, authUser, authPassword);
+  test.beforeEach(async ({ page, context }) => {
+    const token = await loginViaAPI(context, authUser, authPassword, BACKEND_URL);
+    await page.addInitScript(
+      ({ token }) => {
+        window.localStorage.setItem(
+          'pi-auth-storage',
+          JSON.stringify({
+            state: { token, isAuthenticated: true },
+            version: 0,
+          })
+        );
+      },
+      { token }
+    );
+    await page.goto(FRONTEND_URL);
     await expectOnChatPage(page);
     await waitForChatReady(page);
   });

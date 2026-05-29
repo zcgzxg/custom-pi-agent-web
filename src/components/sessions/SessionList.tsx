@@ -24,7 +24,7 @@ export const SessionList: FC<SessionListProps> = ({ className }) => {
     
     const query = searchQuery.toLowerCase()
     return sessions.filter((session) =>
-      session.name.toLowerCase().includes(query)
+      session.title.toLowerCase().includes(query)
     )
   }, [sessions, searchQuery])
 
