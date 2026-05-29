@@ -231,6 +231,68 @@ export async function registerSessionRoutes(fastify: FastifyInstance): Promise<v
     },
   );
 
+  fastify.get(
+    '/api/sessions/:id/messages',
+    {
+      preHandler: (fastify as any).requireAuth,
+      schema: {
+        tags: ['sessions'],
+        description: '获取指定会话的所有消息',
+        params: {
+          type: 'object',
+          properties: {
+            id: { type: 'string' },
+          },
+          required: ['id'],
+        },
+        response: {
+          200: {
+            type: 'array',
+            items: {
+              type: 'object',
+              properties: {
+                id: { type: 'string' },
+                sessionId: { type: 'string' },
+                role: { type: 'string' },
+                content: { type: 'string' },
+                status: { type: 'string' },
+                attachments: { type: 'array' },
+                createdAt: { type: 'number' },
+              },
+            },
+          },
+          401: {
+            type: 'object',
+            properties: {
+              error: { type: 'string' },
+              message: { type: 'string' },
+            },
+          },
+          404: {
+            type: 'object',
+            properties: {
+              error: { type: 'string' },
+              message: { type: 'string' },
+            },
+          },
+        },
+      },
+    },
+    async (request: FastifyRequest<{ Params: SessionParams }>, reply: FastifyReply) => {
+      const adapter = (fastify as any).piAdapter;
+      try {
+        const messages = await adapter.getMessages(request.params.id);
+        return reply.send(messages);
+      } catch (err) {
+        const appError = adapter.normalizeError(err);
+        if (appError.code === 'SESSION_NOT_FOUND') {
+          return reply.code(404).send({ error: 'Not Found', message: appError.message });
+        }
+        return reply.code(500).send({ error: 'Internal Error', message: appError.message });
+      }
+    },
+  );
+
   // POST /api/sessions/:id/switch — 切换到指定会话
   fastify.post(
     '/api/sessions/:id/switch',

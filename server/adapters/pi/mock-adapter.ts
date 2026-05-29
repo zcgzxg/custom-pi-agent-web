@@ -346,6 +346,14 @@ export class MockPiAdapter implements PiAdapter {
     sessions.delete(sessionId);
   }
 
+  async getMessages(sessionId: string): Promise<Message[]> {
+    const record = sessions.get(sessionId);
+    if (!record) {
+      throw appError(ERROR_CODES.SESSION_NOT_FOUND, `会话 ${sessionId} 不存在`);
+    }
+    return [...record.messages];
+  }
+
   // -- stats --
 
   async getSessionStats(sessionId: string): Promise<TokenStats> {

@@ -193,6 +193,47 @@ function scanExistingSessions(): PiSessionMeta[] {
   return results;
 }
 
+function parseMessagesFromFile(sessionId: string): Message[] {
+  const messages: Message[] = [];
+  if (!existsSync(SESSIONS_DIR)) return messages;
+
+  for (const subDir of readdirSync(SESSIONS_DIR)) {
+    const dirPath = join(SESSIONS_DIR, subDir);
+    if (!statSync(dirPath).isDirectory()) continue;
+    try {
+      for (const file of readdirSync(dirPath)) {
+        if (!file.endsWith('.jsonl')) continue;
+        const filePath = join(dirPath, file);
+        const content = readFileSync(filePath, 'utf-8');
+        const lines = content.trim().split('\n');
+        for (const line of lines) {
+          if (!line.trim()) continue;
+          try {
+            const entry = JSON.parse(line);
+            if (entry.type === 'message' && entry.message?.sessionId === sessionId) {
+              messages.push({
+                id: entry.message.id || uid('msg'),
+                sessionId,
+                role: entry.message.role || 'user',
+                content: entry.message.content || '',
+                status: 'complete',
+                attachments: [],
+                createdAt: new Date(entry.timestamp).getTime(),
+              });
+            }
+          } catch {
+            // Skip malformed lines
+          }
+        }
+      }
+    } catch {
+      // Skip unreadable directories
+    }
+  }
+
+  return messages;
+}
+
 // ---------------------------------------------------------------------------
 // 可交互会话存储（仅通过 createSession 创建的）
 // ---------------------------------------------------------------------------
@@ -506,6 +547,23 @@ export class RealSdkAdapter implements PiAdapter {
     }
     try { record.sdkSession.dispose?.(); } catch { /* ignore */ }
     interactiveSessions.delete(sessionId);
+  }
+
+  async getMessages(sessionId: string): Promise<Message[]> {
+    const record = interactiveSessions.get(sessionId);
+    if (record) {
+      return [...record.messages];
+    }
+
+    // 只读历史会话：重新解析 JSONL 文件
+    const existing = scanExistingSessions();
+    const meta = existing.find(e => e.sessionId === sessionId);
+    if (meta) {
+      // 解析 JSONL 获取消息
+      return parseMessagesFromFile(sessionId);
+    }
+
+    throw appError(ERROR_CODES.SESSION_NOT_FOUND, `会话 ${sessionId} 不存在`);
   }
 
   // -- stats --

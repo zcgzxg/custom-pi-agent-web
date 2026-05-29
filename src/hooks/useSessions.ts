@@ -20,6 +20,7 @@ const createSession = async (token: string | null): Promise<Session> => {
       'Content-Type': 'application/json',
       ...(token ? { Authorization: `Bearer ${token}` } : {}),
     },
+    body: JSON.stringify({}),
   })
   if (!response.ok) {
     throw new Error(`Failed to create session: ${response.status} ${response.statusText}`)
@@ -37,9 +38,19 @@ const deleteSessionApi = async (id: string, token: string | null): Promise<void>
   }
 }
 
+const fetchMessagesApi = async (sessionId: string, token: string | null) => {
+  const response = await fetch(`/api/sessions/${sessionId}/messages`, {
+    headers: token ? { Authorization: `Bearer ${token}` } : {},
+  })
+  if (!response.ok) {
+    throw new Error(`Failed to fetch messages: ${response.status} ${response.statusText}`)
+  }
+  return response.json()
+}
+
 export function useSessions() {
   const queryClient = useQueryClient()
-  const { addSession, removeSession, setActiveSession, activeSessionId } = useSessionStore()
+  const { addSession, removeSession } = useSessionStore()
   const { token } = useAuthStore()
 
   const fetchSessionsWithToken = async (): Promise<Session[]> => {
@@ -58,7 +69,6 @@ export function useSessions() {
     queryKey: ['sessions', token],
     queryFn: fetchSessionsWithToken,
     enabled: !!token,
-    // 禁用自动 refetch，防止无限循环
     refetchOnWindowFocus: false,
     refetchOnReconnect: false,
     staleTime: Infinity,
@@ -66,19 +76,16 @@ export function useSessions() {
 
   const sessions = query.data ?? []
 
-  // Auto-select the first session if none is active
-  if (sessions.length > 0 && !activeSessionId) {
-    setActiveSession(sessions[0].id)
-  }
-
   const createMutation = useMutation<Session, Error, void>({
     mutationFn: createSessionWithToken,
     onSuccess: (newSession) => {
       addSession(newSession)
-      // 直接更新 query 缓存，而不是 invalidate
-      queryClient.setQueryData(['sessions'], (old: Session[] | undefined) => {
+      queryClient.setQueryData(['sessions', token], (old: Session[] | undefined) => {
         return old ? [newSession, ...old] : [newSession]
       })
+    },
+    onError: (error) => {
+      console.error('[useSessions] Failed to create session:', error)
     },
   })
 
@@ -86,8 +93,7 @@ export function useSessions() {
     mutationFn: deleteSessionWithToken,
     onSuccess: (_, id) => {
       removeSession(id)
-      // 直接更新 query 缓存，而不是 invalidate
-      queryClient.setQueryData(['sessions'], (old: Session[] | undefined) => {
+      queryClient.setQueryData(['sessions', token], (old: Session[] | undefined) => {
         return old ? old.filter((s) => s.id !== id) : []
       })
     },
@@ -104,4 +110,28 @@ export function useSessions() {
     isCreating: createMutation.isPending,
     isDeleting: deleteMutation.isPending,
   }
+}
+
+export async function switchSession(sessionId: string) {
+  const token = useAuthStore.getState().token
+  const { setActiveSession: setSessionActive } = useSessionStore.getState()
+
+  const response = await fetch(`/api/sessions/${sessionId}/switch`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+    },
+  })
+  if (!response.ok) {
+    throw new Error(`Failed to switch session: ${response.status} ${response.statusText}`)
+  }
+
+  setSessionActive(sessionId)
+  return response.json()
+}
+
+export async function loadSessionMessages(sessionId: string) {
+  const token = useAuthStore.getState().token
+  return fetchMessagesApi(sessionId, token)
 }

@@ -73,35 +73,10 @@ export interface PiAdapter {
    * @returns 会话数组
    */
   listSessions(): Promise<Session[]>;
-
-  /**
-   * 创建新会话。
-   *
-   * @returns 新创建的会话
-   */
   createSession(): Promise<Session>;
-
-  /**
-   * 切换到指定会话。
-   *
-   * @param sessionId - 目标会话 ID
-   * @returns 切换后的会话
-   */
   switchSession(sessionId: string): Promise<Session>;
-
-  /**
-   * 删除指定会话。
-   *
-   * @param sessionId - 目标会话 ID
-   */
   deleteSession(sessionId: string): Promise<void>;
-
-  /**
-   * 获取指定会话的 Token 使用统计。
-   *
-   * @param sessionId - 目标会话 ID
-   * @returns Token 统计信息
-   */
+  getMessages(sessionId: string): Promise<Message[]>;
   getSessionStats(sessionId: string): Promise<TokenStats>;
 
   /**

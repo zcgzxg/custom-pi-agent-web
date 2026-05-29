@@ -88,6 +88,8 @@ export const SessionItem: FC<SessionItemProps> = ({
           isCurrentlyActive && 'bg-accent text-accent-foreground',
           className
         )}
+        data-session-id={session.id}
+        data-active={isCurrentlyActive ? 'true' : 'false'}
         onClick={handleClick}
         role="button"
         tabIndex={0}
